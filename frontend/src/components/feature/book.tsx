@@ -1,8 +1,9 @@
 import { Headphones, Layers, BookOpen } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
-import { clothFor, FORMAT_STAMP } from "../../lib/dates";
+import { FORMAT_STAMP } from "../../lib/dates";
+import { coverAccentFor, coverTintFor } from "../../lib/covers";
 import type { Book, BookFormat } from "../../types";
 import { Badge } from "../ui/badge";
 
@@ -15,65 +16,73 @@ const FORMAT_ICON: Record<BookFormat, ReactNode> = {
 /* ── Capa frontal ────────────────────────────────────────── */
 
 export function BookFace({ book, className }: { book: Book; className?: string }) {
-  const cloth = clothFor(book.title);
   const soldOut = book.format === "fisico" && book.availableQuantity <= 0;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showCover = Boolean(book.coverUrl) && failedUrl !== book.coverUrl;
+  const accent = coverAccentFor(book.title);
+  const longTitle = book.title.length > 34;
 
   return (
     <div
       className={cn(
-        "group relative aspect-[3/4.4] w-full select-none overflow-hidden rounded-r-lg rounded-l-sm",
+        "@container group relative aspect-[3/4] w-full select-none overflow-hidden rounded-card",
         "shadow-paper ring-1 ring-ink/10 transition-all duration-300",
         "hover:-translate-y-1 hover:shadow-lift",
         className,
       )}
-      style={{ backgroundColor: cloth.bg }}
+      style={{
+        backgroundColor: showCover ? undefined : coverTintFor(book.title),
+      }}
     >
-      <span
-        className="absolute inset-y-0 left-0 w-2.5"
-        style={{
-          background: "linear-gradient(90deg, rgba(0,0,0,.28) 0%, rgba(255,255,255,.08) 45%, rgba(0,0,0,.16) 100%)",
-        }}
-      />
-      <div className="absolute inset-2.5 rounded border border-gold-soft/70 px-3 pt-3 pb-2 flex flex-col">
-        <div className="flex items-start justify-between">
+      {showCover && book.coverUrl ? (
+        <img
+          src={book.coverUrl}
+          alt={`Capa de ${book.title}`}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(book.coverUrl ?? null)}
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : (
+        <div className="flex size-full flex-col p-[7%]">
           <span
-            className="font-sans font-bold uppercase tracking-[0.18em] text-[0.58rem]"
-            style={{ color: cloth.accent }}
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-[3px]"
+            style={{ backgroundColor: accent }}
+          />
+
+          <span
+            className="text-[0.55rem] font-bold uppercase tracking-[0.14em]"
+            style={{ color: accent }}
           >
             {FORMAT_STAMP[book.format]}
           </span>
-        </div>
 
-        <div className="mt-4 flex flex-1 flex-col items-center justify-center text-center gap-2">
-          <div
-            className="h-px w-8 mb-1"
-            style={{ backgroundColor: cloth.accent, opacity: 0.7 }}
-          />
-          <h3
-            className="font-display text-[0.95rem] leading-snug font-semibold drop-shadow-sm"
-            style={{ color: cloth.text }}
-          >
-            {book.title}
-          </h3>
-          <p
-            className="font-sans text-[0.66rem] italic tracking-[0.08em] uppercase"
-            style={{ color: cloth.accent }}
-          >
-            {book.author}
-          </p>
-        </div>
+          <div className="flex flex-1 flex-col justify-end gap-1.5 pb-[6%]">
+            <p className="text-[clamp(0.46rem,3.4cqw,0.62rem)] font-semibold uppercase tracking-[0.14em] text-sepia">
+              {book.author}
+            </p>
+            <h3
+              className={cn(
+                "font-sans font-bold leading-[1.12] tracking-[-0.01em] text-ink",
+                longTitle
+                  ? "line-clamp-4 text-[clamp(0.62rem,7.2cqw,1rem)]"
+                  : "line-clamp-3 text-[clamp(0.72rem,8.6cqw,1.2rem)]",
+              )}
+            >
+              {book.title}
+            </h3>
+          </div>
 
-        <div
-          className="mt-2 flex items-center justify-between text-[0.62rem] font-bold tracking-widest"
-          style={{ color: cloth.text }}
-        >
-          <span>LETRARIA</span>
-          <span>{book.year}</span>
+          <div className="flex items-center justify-between gap-2 border-t border-ink/10 pt-[4%] text-[0.5rem] font-semibold uppercase tracking-[0.16em] text-sepia">
+            <span>Letraria</span>
+            <span>{book.year}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       {soldOut && (
-        <span className="absolute right-2 top-6 z-10 -rotate-[8deg] rounded-md border-2 border-danger bg-parchment/92 px-2 py-1 text-[0.62rem] font-extrabold uppercase tracking-[0.22em] text-danger shadow-paper">
+        <span className="absolute right-2 top-2 z-10 rounded-full bg-ink/85 px-2 py-0.5 text-[0.55rem] font-semibold uppercase tracking-[0.06em] text-paper backdrop-blur-sm">
           Emprestado
         </span>
       )}

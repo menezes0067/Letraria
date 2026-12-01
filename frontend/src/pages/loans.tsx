@@ -1,6 +1,9 @@
 import { BookCheck, BookPlus, CalendarDays, Stamp, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import { ActionArrow } from "../components/feature/action-arrow";
+import { EmptyState } from "../components/feature/empty-state";
 import { SelfCheckoutDialog } from "../components/feature/self-checkout";
 
 import { Badge } from "../components/ui/badge";
@@ -34,8 +37,9 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { addDays, formatBRL, formatDateBR, isOverdue, shortId, todayISO } from "../lib/dates";
 import { useLibrary } from "../lib/library";
+import { cn } from "../lib/utils";
 import type { Book, Loan, User } from "../types";
-import { computeFine, FORMAT_SETTINGS } from "../types";
+import { computeFine, FINE_SETTINGS, FORMAT_SETTINGS } from "../types";
 
 export function LoansPage() {
   const {
@@ -74,14 +78,43 @@ export function LoansPage() {
   );
   const overdueIds = useMemo(() => new Set(overdue.map((o) => o.id)), [overdue]);
 
-  const [newOpen, setNewOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [returning, setReturning] = useState<Loan | null>(null);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+  const openFromQuery =
+    isLibrarian && new URLSearchParams(location.search).get("novo") === "1";
+  const [handledSearch, setHandledSearch] = useState<string | null>(null);
+  const newOpen = manualOpen || (openFromQuery && handledSearch !== location.search);
+
+  function handleNewOpenChange(open: boolean) {
+    setManualOpen(open);
+    if (open) return;
+
+    if (openFromQuery) {
+      const params = new URLSearchParams(location.search);
+      params.delete("novo");
+      const nextSearch = params.toString();
+      setHandledSearch(nextSearch);
+      navigate(
+        { pathname: location.pathname, search: nextSearch },
+        { replace: true },
+      );
+    } else {
+      setHandledSearch(location.search);
+    }
+  }
+
+  const statusFilter = new URLSearchParams(location.search).get("status");
+  const initialTab =
+    statusFilter === "atrasados" && overdue.length > 0 ? "atrasados" : "aberto";
+
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-sepia">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm leading-relaxed text-sepia">
           {isLibrarian ? (
             <>
               {active.length}{" "}
@@ -95,11 +128,12 @@ export function LoansPage() {
           )}
         </p>
         {isLibrarian && (
-          <Dialog open={newOpen} onOpenChange={setNewOpen}>
+          <Dialog open={newOpen} onOpenChange={handleNewOpenChange}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <BookPlus />
                 Registrar empréstimo
+                <ActionArrow />
               </Button>
             </DialogTrigger>
             <DialogContent>
@@ -109,7 +143,7 @@ export function LoansPage() {
                 overdueUserIds={new Set(overdue.map((o) => o.userId))}
                 onDone={async (input) => {
                   await addLoan(input); // valida RF12/RF14 no serviço
-                  setNewOpen(false);
+                  handleNewOpenChange(false);
                 }}
               />
             </DialogContent>
@@ -129,18 +163,31 @@ export function LoansPage() {
         )}
       </div>
 
-      <Tabs defaultValue="aberto">
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="aberto" className="flex-1 sm:flex-none">
-            Em aberto ({active.length})
+      <Tabs key={statusFilter} defaultValue={initialTab}>
+        <TabsList className="no-scrollbar w-full overflow-x-auto rounded-card bg-parchment/80 px-0.5 sm:w-auto sm:overflow-visible sm:bg-transparent sm:px-0">
+          <TabsTrigger
+            value="aberto"
+            className="min-w-0 shrink flex-1 px-1 text-[0.65rem] tracking-normal sm:flex-none sm:px-4 sm:text-[0.72rem] sm:tracking-[0.12em]"
+          >
+            <span className="sm:hidden">Abertos</span>
+            <span className="hidden sm:inline">Em aberto</span>{" "}
+            <span className="tabular-nums">({active.length})</span>
           </TabsTrigger>
           {overdue.length > 0 && (
-            <TabsTrigger value="atrasados" className="flex-1 sm:flex-none">
-              Atrasados ({overdue.length})
+            <TabsTrigger
+              value="atrasados"
+              className="min-w-0 shrink flex-1 px-1 text-[0.65rem] tracking-normal sm:flex-none sm:px-4 sm:text-[0.72rem] sm:tracking-[0.12em]"
+            >
+              Atrasados <span className="tabular-nums">({overdue.length})</span>
             </TabsTrigger>
           )}
-          <TabsTrigger value="todos" className="flex-1 sm:flex-none">
-            Todas as fichas ({visible.length})
+          <TabsTrigger
+            value="todos"
+            className="min-w-0 shrink flex-1 px-1 text-[0.65rem] tracking-normal sm:flex-none sm:px-4 sm:text-[0.72rem] sm:tracking-[0.12em]"
+          >
+            <span className="sm:hidden">Todos</span>
+            <span className="hidden sm:inline">Todas as fichas</span>{" "}
+            <span className="tabular-nums">({visible.length})</span>
           </TabsTrigger>
         </TabsList>
 
@@ -218,7 +265,14 @@ function LoanCard({
 }) {
   const returned = loan.actualReturnDate !== null;
   return (
-    <div className="rounded-xl border border-line bg-parchment p-4 shadow-paper">
+    <div
+      className={cn(
+        "rounded-card border bg-parchment p-4 shadow-paper",
+        !returned && overdue
+          ? "border-danger/40 bg-danger-soft/20"
+          : "border-line-strong/70",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate font-semibold text-ink">{book?.title ?? "—"}</p>
@@ -226,39 +280,43 @@ function LoanCard({
             {reader?.name ?? "—"} · {reader?.email ?? ""}
           </p>
         </div>
-        <span className="font-mono text-xs font-semibold text-faded">
+        <span className="shrink-0 font-mono text-xs font-semibold text-muted">
           #{shortId(loan.id)}
         </span>
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
         <div>
-          <dt className="letterhead text-faded">Empréstimo</dt>
-          <dd className="mt-0.5 text-ink-soft">{formatDateBR(loan.loanDate)}</dd>
+          <dt className="letterhead text-muted">Empréstimo</dt>
+          <dd className="mt-0.5 text-xs text-ink-soft sm:text-sm">
+            {formatDateBR(loan.loanDate)}
+          </dd>
         </div>
         <div>
-          <dt className="letterhead text-faded">Prevista</dt>
-          <dd className="mt-0.5 text-ink-soft">{formatDateBR(loan.expectedReturnDate)}</dd>
+          <dt className="letterhead text-muted">Prevista</dt>
+          <dd className="mt-0.5 text-xs text-ink-soft sm:text-sm">
+            {formatDateBR(loan.expectedReturnDate)}
+          </dd>
         </div>
         <div>
-          <dt className="letterhead text-faded">Efetiva</dt>
+          <dt className="letterhead text-muted">Efetiva</dt>
           <dd className="mt-0.5 text-ink-soft">
             {returned ? formatDateBR(loan.actualReturnDate) : "—"}
           </dd>
         </div>
         <div>
-          <dt className="letterhead text-faded">Multa</dt>
+          <dt className="letterhead text-muted">Multa</dt>
           <dd className="mt-0.5">
             {loan.fine > 0 ? (
               <span className="font-semibold text-danger">{formatBRL(loan.fine)}</span>
             ) : (
-              <span className="text-faded">—</span>
+              <span className="text-muted">—</span>
             )}
           </dd>
         </div>
       </dl>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         {returned ? (
           <Badge variant="success" className="normal-case">
             Devolvido
@@ -273,7 +331,12 @@ function LoanCard({
           </Badge>
         )}
         {onReturn && !returned && (
-          <Button variant="outline" size="sm" onClick={() => onReturn(loan)}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-auto"
+            onClick={() => onReturn(loan)}
+          >
             <BookCheck />
             Devolver
           </Button>
@@ -304,7 +367,10 @@ function LoanTable({
     return (
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-14 animate-pulse rounded-lg bg-paper-deep" />
+          <div
+            key={i}
+            className="h-14 animate-pulse rounded-card border border-line-strong/50 bg-paper-deep"
+          />
         ))}
       </div>
     );
@@ -312,15 +378,15 @@ function LoanTable({
 
   if (loans.length === 0) {
     return (
-      <div className="rounded-xl border-2 border-dashed border-line-strong bg-parchment/50 px-6 py-14 text-center">
-        <Stamp className="mx-auto size-8 text-faded" />
-        <p className="mt-3 font-display text-xl text-ink">Nenhuma ficha por aqui.</p>
-        <p className="mt-1 text-sm text-sepia">
-          {onReturn
+      <EmptyState
+        icon={Stamp}
+        title="Nenhuma ficha por aqui."
+        description={
+          onReturn
             ? "Registre um empréstimo para a circulação começar."
-            : "Quando você retirar um livro, ele aparecerá neste histórico."}
-        </p>
-      </div>
+            : "Quando você retirar um livro, ele aparecerá neste histórico."
+        }
+      />
     );
   }
 
@@ -341,80 +407,82 @@ function LoanTable({
       </div>
 
       {/* tabela (md+) */}
-      <div className="hidden overflow-x-auto md:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Código</TableHead>
-              <TableHead>Livro</TableHead>
-              <TableHead>Leitor</TableHead>
-              <TableHead>Empréstimo</TableHead>
-              <TableHead>Prevista</TableHead>
-              <TableHead>Efetiva</TableHead>
-              <TableHead className="text-right">Multa</TableHead>
-              {isLibrarian && <TableHead className="text-right">Ações</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loans.map((loan) => {
-              const book = bookById(loan.bookId);
-              const reader = userById(loan.userId);
-              const returned = loan.actualReturnDate !== null;
-              const overdue = !returned && overdueIds.has(loan.id);
-              return (
-                <TableRow key={loan.id}>
-                  <TableCell className="font-mono text-xs font-semibold text-faded">
-                    #{shortId(loan.id)}
-                  </TableCell>
-                  <TableCell>
-                    <p className="font-semibold text-ink">{book?.title ?? "—"}</p>
-                    <p className="text-xs text-sepia">{book?.author}</p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-ink-soft">{reader?.name ?? "—"}</p>
-                    <p className="text-xs text-sepia">{reader?.email}</p>
-                  </TableCell>
-                  <TableCell className="text-ink-soft">
-                    {formatDateBR(loan.loanDate)}
-                  </TableCell>
-                  <TableCell className="text-ink-soft">
-                    {formatDateBR(loan.expectedReturnDate)}
-                  </TableCell>
-                  <TableCell>
-                    {returned ? (
-                      <Badge variant="success" className="normal-case">
-                        {formatDateBR(loan.actualReturnDate)}
-                      </Badge>
-                    ) : (
-                      <Badge variant={overdue ? "danger" : "soft"} className="normal-case">
-                        {overdue ? "Em atraso" : "Em aberto"}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {loan.fine > 0 ? (
-                      <span className="font-semibold text-danger">
-                        {formatBRL(loan.fine)}
-                      </span>
-                    ) : (
-                      <span className="text-faded">—</span>
-                    )}
-                  </TableCell>
-                  {isLibrarian && (
-                    <TableCell className="text-right">
-                      {!returned && (
-                        <Button variant="outline" size="sm" onClick={() => onReturn?.(loan)}>
-                          <BookCheck />
-                          Devolver
-                        </Button>
+      <div className="hidden md:block">
+        <div className="overflow-hidden rounded-card border border-line-strong/70 bg-parchment shadow-paper">
+          <Table className="min-w-[54rem]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Código</TableHead>
+                <TableHead>Livro</TableHead>
+                <TableHead>Leitor</TableHead>
+                <TableHead>Empréstimo</TableHead>
+                <TableHead>Prevista</TableHead>
+                <TableHead>Efetiva</TableHead>
+                <TableHead className="text-right">Multa</TableHead>
+                {isLibrarian && <TableHead className="text-right">Ações</TableHead>}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loans.map((loan) => {
+                const book = bookById(loan.bookId);
+                const reader = userById(loan.userId);
+                const returned = loan.actualReturnDate !== null;
+                const overdue = !returned && overdueIds.has(loan.id);
+                return (
+                  <TableRow key={loan.id}>
+                    <TableCell className="font-mono text-xs font-semibold text-muted">
+                      #{shortId(loan.id)}
+                    </TableCell>
+                    <TableCell>
+                      <p className="font-semibold text-ink">{book?.title ?? "—"}</p>
+                      <p className="text-xs text-sepia">{book?.author}</p>
+                    </TableCell>
+                    <TableCell>
+                      <p className="text-ink-soft">{reader?.name ?? "—"}</p>
+                      <p className="text-xs text-sepia">{reader?.email}</p>
+                    </TableCell>
+                    <TableCell className="text-ink-soft">
+                      {formatDateBR(loan.loanDate)}
+                    </TableCell>
+                    <TableCell className="text-ink-soft">
+                      {formatDateBR(loan.expectedReturnDate)}
+                    </TableCell>
+                    <TableCell>
+                      {returned ? (
+                        <Badge variant="success" className="normal-case">
+                          {formatDateBR(loan.actualReturnDate)}
+                        </Badge>
+                      ) : (
+                        <Badge variant={overdue ? "danger" : "soft"} className="normal-case">
+                          {overdue ? "Em atraso" : "Em aberto"}
+                        </Badge>
                       )}
                     </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    <TableCell className="text-right">
+                      {loan.fine > 0 ? (
+                        <span className="font-semibold text-danger">
+                          {formatBRL(loan.fine)}
+                        </span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </TableCell>
+                    {isLibrarian && (
+                      <TableCell className="text-right">
+                        {!returned && (
+                          <Button variant="outline" size="sm" onClick={() => onReturn?.(loan)}>
+                            <BookCheck />
+                            Devolver
+                          </Button>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     </>
   );
@@ -467,9 +535,9 @@ function NewLoanForm({
 
       <div className="grid gap-4">
         <div className="grid gap-2">
-          <Label>Livro</Label>
+          <Label htmlFor="loan-book">Livro</Label>
           <Select value={bookId} onValueChange={setBookId}>
-            <SelectTrigger>
+            <SelectTrigger id="loan-book">
               <SelectValue placeholder="Escolha o volume…" />
             </SelectTrigger>
             <SelectContent>
@@ -489,9 +557,9 @@ function NewLoanForm({
         </div>
 
         <div className="grid gap-2">
-          <Label>Leitor</Label>
+          <Label htmlFor="loan-reader">Leitor</Label>
           <Select value={userId} onValueChange={setUserId}>
-            <SelectTrigger>
+            <SelectTrigger id="loan-reader">
               <SelectValue placeholder="Quem vai levar?" />
             </SelectTrigger>
             <SelectContent>
@@ -506,7 +574,10 @@ function NewLoanForm({
         </div>
 
         {userBlocked && (
-          <p className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm leading-relaxed text-danger"
+          >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             Este leitor possui empréstimo em atraso e não pode retirar novos livros (RF14).
           </p>
@@ -529,26 +600,33 @@ function NewLoanForm({
               id="due-date"
               type="date"
               value={expected}
-              className="disabled:opacity-60"
+              className="disabled:opacity-70"
+              aria-describedby="loan-rule"
               disabled
             />
           </div>
         </div>
 
         {book && loanDate && (
-          <p className="flex items-center gap-2 rounded-lg border border-line bg-paper-deep/50 px-3 py-2 text-sm text-ink-soft">
-            <CalendarDays className="size-4 text-binding" />
+          <p
+            id="loan-rule"
+            className="flex items-center gap-2 rounded-card border border-line-strong/70 bg-paper-deep/50 px-3 py-2 text-sm leading-relaxed text-ink-soft"
+          >
+            <CalendarDays className="size-4 shrink-0 text-binding" />
             Formato <strong>{book.format}</strong>: prazo de leitura de{" "}
             <strong>{dueDays} dias</strong>
             {FORMAT_SETTINGS[book.format].finePerDay > 0 && (
-              <> · multa de {formatBRL(FORMAT_SETTINGS[book.format].finePerDay)}/dia por atraso</>
+              <> · multa de {formatBRL(FINE_SETTINGS.dailyRate)}/dia após 3 dias de tolerância (teto de {formatBRL(FINE_SETTINGS.maxFine)})</>
             )}
             .
           </p>
         )}
 
         {error && (
-          <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+          <p
+            role="alert"
+            className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+          >
             {error}
           </p>
         )}
@@ -614,7 +692,7 @@ function ReturnLoanForm({
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border border-line bg-paper-deep/50 px-4 py-3">
+      <div className="flex flex-col gap-1 rounded-card border border-line-strong/70 bg-paper-deep/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-sm text-ink-soft">Multa por atraso</span>
         <span
           className={
@@ -628,7 +706,10 @@ function ReturnLoanForm({
       </div>
 
       {error && (
-        <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+        <p
+          role="alert"
+          className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+        >
           {error}
         </p>
       )}

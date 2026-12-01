@@ -1,0 +1,48 @@
+{
+  "title": "Landing da Letraria — escolha a estrutura da primeira tela",
+  "question": "Três formas de apresentar a mesma plataforma, mantendo a identidade papel/tinta/couro. Qual devo levar até o código?",
+  "options": [
+    {
+      "id": "prazos",
+      "kind": "assigned",
+      "approved": true,
+      "label": "As três faixas de prazo",
+      "lineage": "ficha de empréstimo do balcão da biblioteca",
+      "thesis": "Uma única folha mostra os três prazos convivendo, e o leitor entende a regra antes de clicar.",
+      "palette": ["#faf9f5", "#211d18", "#9e2a20", "#c9a961", "#43553f"],
+      "materials": ["papel de ficha", "carimbo de borracha", "tinta de couro"],
+      "viewport": "Uma folha de empréstimo ocupa a dobra: três faixas (físico 14 dias, e-book 21, audiobook 7) com títulos e datas reais; o botão 'Entrar na estante' fica no alto à direita.",
+      "risk": "Se as faixas virarem tabela, perde a encenação do balcão.",
+      "html": ".impeccable/mocks/decision/prazos.html"
+    },
+    {
+      "id": "carteirinha",
+      "kind": "dealt",
+      "label": "A carteirinha de dois lados",
+      "lineage": "carteirinha de leitor e crachá do bibliotecário",
+      "thesis": "A mesma carteirinha tem frente para o aluno e verso para o bibliotecário — os dois públicos, um só sistema.",
+      "palette": ["#faf9f5", "#8f3a26", "#c9a961", "#211d18", "#43553f"],
+      "materials": ["cartolina", "foil de latão", "foto de identificação"],
+      "viewport": "Uma carteirinha em escala de página abre a tela; o verso aparece ao lado com registros de empréstimo, e a ação 'Entrar na estante' fica gravada na frente.",
+      "risk": "O flipe vira efeito e esconde a proposta se não houver ação visível na primeira dobra.",
+      "html": ".impeccable/mocks/decision/carteirinha.html"
+    },
+    {
+      "id": "ficha",
+      "kind": "dealt",
+      "label": "A ficha catalográfica viva",
+      "lineage": "ficha catalográfica de gaveta de biblioteca",
+      "thesis": "O catálogo é a própria página: título, autor, formato e prazo digitados como campos de uma ficha, com a retirada acontecendo nela.",
+      "palette": ["#fffdf8", "#211d18", "#6b6257", "#8f3a26", "#9a7a2e"],
+      "materials": ["cartão perfurado", "tinta de escrever", "etiqueta de lombada"],
+      "viewport": "Uma ficha gigante ocupa o centro com Dom Casmurro em escala de letreiro, três linhas de formato/prazo e carimbo de retirada; guias de gaveta correm na margem.",
+      "risk": "Pode ficar um pôster se os campos não parecerem operáveis.",
+      "html": ".impeccable/mocks/decision/ficha.html"
+    }
+  ],
+  "reroll": true,
+  "buildPath": {
+    "value": "code",
+    "toggle": false
+  }
+}

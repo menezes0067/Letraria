@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T21:30:00.000Z",
+  "title": "Design System: Letraria",
+  "extensions": {
+    "colorMeta": {
+      "leather": {
+        "role": "primary",
+        "displayName": "Vermelho-couro de lombada",
+        "canonical": "#8f3a26",
+        "tonalRamp": ["#2f120d", "#4d1e14", "#6c2a1c", "#8f3a26", "#a9583e", "#c3836a", "#ddb3a1", "#f3ded5"]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Vermelho de ação",
+        "canonical": "#9e2a20",
+        "tonalRamp": ["#320d0a", "#531611", "#752016", "#9e2a20", "#b64b3e", "#cd786a", "#e2a99e", "#f5d8d2"]
+      },
+      "binding": {
+        "role": "secondary",
+        "displayName": "Verde de encadernação",
+        "canonical": "#43553f",
+        "tonalRamp": ["#151e14", "#243021", "#33442f", "#43553f", "#5c7055", "#819276", "#abb7a3", "#d9dfd3"]
+      },
+      "gold-soft": {
+        "role": "secondary",
+        "displayName": "Latão escovado",
+        "canonical": "#c9a961",
+        "tonalRamp": ["#3b2f14", "#5b4820", "#7d642f", "#c9a961", "#d6ba7f", "#e3cf9f", "#eee2c2", "#f8f2e4"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papel de arquivo",
+        "canonical": "#faf9f5",
+        "tonalRamp": ["#2c2924", "#49443c", "#676055", "#877e71", "#a89f90", "#c9c2b4", "#e4dfd4", "#faf9f5"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#211d18",
+        "tonalRamp": ["#211d18", "#3b352d", "#554d42", "#70685c", "#918879", "#b4ac9e", "#d7d2c8", "#f3f0e8"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Manchetes e títulos de seção em Newsreader." },
+      "body": { "displayName": "Body", "purpose": "Instruções e parágrafos em Instrument Sans." },
+      "label": { "displayName": "Label", "purpose": "Rótulos de ficha em caixa alta." },
+      "data": { "displayName": "Data", "purpose": "Datas, prazos, multas e IDs em DM Mono." }
+    },
+    "shadows": [
+      { "name": "ambient-paper", "value": "0 1px 2px rgb(33 29 24 / 0.04), 0 10px 30px -18px rgb(33 29 24 / 0.18)", "purpose": "Fichas e cards em repouso." },
+      { "name": "lift", "value": "0 2px 6px rgb(33 29 24 / 0.06), 0 28px 60px -28px rgb(33 29 24 / 0.28)", "purpose": "Ficha principal da landing." },
+      { "name": "shelf", "value": "0 14px 24px -12px rgb(33 29 24 / 0.32)", "purpose": "Elementos sobre o couro profundo." },
+      { "name": "inset-paper", "value": "inset 0 1px 0 rgb(255 255 255 / 0.8), inset 0 0 0 1px rgb(90 70 40 / 0.04)", "purpose": "Superfícies pressionáveis." }
+    ],
+    "motion": [
+      { "name": "lane-cascade", "value": "420ms cubic-bezier(0.16, 1, 0.3, 1), 80ms stagger", "purpose": "Entrada única das faixas da ficha a partir de um estado já visível." },
+      { "name": "stamp-settle", "value": "180ms ease", "purpose": "Endireitar o carimbo no hover ou foco." },
+      { "name": "foil-draw", "value": "240ms ease", "purpose": "Estender o filete de latão na faixa ativa." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal em vermelho de ação, com seta que avança no hover.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#entrar\">Entrar na estante <span class=\"ds-arrow\">?</span></a>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:8px; background:var(--color-action); color:var(--color-bone); font-family:var(--font-sans); font-size:0.875rem; font-weight:600; padding:8px 20px; min-height:44px; border-radius:6px; text-decoration:none; transition:background-color 200ms ease; } .ds-btn-primary:hover { background:var(--color-action-deep); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; } .ds-arrow { transition:transform 180ms ease; } .ds-btn-primary:hover .ds-arrow, .ds-btn-primary:focus-visible .ds-arrow { transform:translateX(3px); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Saída secundária em papel, com borda que tende ao latão.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#cadastro\">Criar carteirinha</a>",
+      "css": ".ds-btn-secondary { display:inline-flex; align-items:center; min-height:44px; padding:8px 20px; border:1px solid var(--color-line-strong); border-radius:6px; background:var(--color-parchment); color:var(--color-ink); font-family:var(--font-sans); font-size:0.875rem; font-weight:600; text-decoration:none; transition:border-color 160ms ease, background-color 160ms ease; } .ds-btn-secondary:hover { border-color:var(--color-gold-soft); background:var(--color-bone); } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }"
+    },
+    {
+      "name": "Loan Sheet",
+      "kind": "card",
+      "refersTo": "loan-sheet",
+      "description": "Ficha ruleada que sustenta as faixas de empréstimo.",
+      "html": "<section class=\"ds-loan-sheet\"><div class=\"ds-rule\"></div><div class=\"ds-row\">Físico · 14 dias</div><div class=\"ds-row\">E-book · 21 dias</div><div class=\"ds-row\">Audiobook · 7 dias</div></section>",
+      "css": ".ds-loan-sheet { position:relative; border:1px solid var(--color-line-strong); border-radius:10px; background:var(--color-bone); box-shadow:0 2px 6px rgb(33 29 24 / 0.06), 0 28px 60px -28px rgb(33 29 24 / 0.28); overflow:hidden; } .ds-rule { height:2px; margin:16px; border-top:1px solid var(--color-line-strong); border-bottom:1px solid var(--color-line); } .ds-row { padding:12px 24px; border-bottom:1px solid var(--color-line); font-family:var(--font-sans); font-size:0.875rem; color:var(--color-ink); } .ds-row:last-child { border-bottom:0; }"
+    },
+    {
+      "name": "Rubber Stamp",
+      "kind": "custom",
+      "refersTo": "stamp",
+      "description": "Carimbo de balcão para estados e ações com voz de ficha.",
+      "html": "<span class=\"ds-stamp\">ver regra</span>",
+      "css": ".ds-stamp { display:inline-block; border:2px solid var(--color-leather); border-radius:3px; padding:3px 8px; color:var(--color-leather); font-family:var(--font-sans); font-size:0.75rem; font-weight:800; letter-spacing:0.22em; text-transform:uppercase; transform:rotate(-3deg); box-shadow:inset 0 0 0 1px currentColor; opacity:0.85; mix-blend-mode:multiply; transition:transform 180ms ease; }"
+    },
+    {
+      "name": "Letterhead Label",
+      "kind": "custom",
+      "refersTo": "typography.label",
+      "description": "Rótulo de biblioteca em caixa alta para colunas e identificação de documento.",
+      "html": "<span class=\"ds-letterhead\">Prazo</span>",
+      "css": ".ds-letterhead { font-family:var(--font-sans); font-size:0.7rem; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:var(--color-sepia); }"
+    },
+    {
+      "name": "Primary Navigation",
+      "kind": "nav",
+      "refersTo": "typography.body",
+      "description": "Navegação com marca à esquerda e uma única ação em destaque à direita.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-brand\" href=\"/\">LETRARIA</a><a class=\"ds-nav-link\" href=\"#formatos\">Formatos</a><a class=\"ds-nav-primary\" href=\"#entrar\">Entrar na estante</a></nav>",
+      "css": ".ds-nav { display:flex; align-items:center; gap:24px; min-height:72px; padding:0 48px; border-bottom:1px solid var(--color-line); background:var(--color-paper); } .ds-brand { font-family:var(--font-display); font-size:1.25rem; font-weight:600; letter-spacing:0.12em; color:var(--color-leather); text-decoration:none; } .ds-nav-link { min-height:44px; display:inline-flex; align-items:center; font-family:var(--font-sans); font-size:0.875rem; font-weight:500; color:var(--color-sepia); text-decoration:none; } .ds-nav-primary { margin-left:auto; background:var(--color-action); color:var(--color-bone); padding:8px 20px; border-radius:6px; font-family:var(--font-sans); font-size:0.875rem; font-weight:600; text-decoration:none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Balcão de Papel",
+    "overview": "A Letraria não se apresenta como painel de gestão genérico: ela parece o balcão de uma biblioteca de bairro transportado para a tela. Papel quente, tinta escura, encadernação em vermelho-couro e detalhes em latão formam um sistema editorial e tátil, sem ilustrações decorativas e sem glóbulos de dados. A interface fala a língua da ficha catalográfica: linha ruleada, rótulo em caixa alta, data em monoespaçada e carimbo inclinado. O sistema é calmo por padrão. Cor e movimento são raros e argumentativos: o vermelho-couro marca a ação principal, o verde aparece em prazos e registros, e o dourado só assina filetes.",
+    "keyCharacteristics": [
+      "Ficha ruleada como superfície estrutural, não cartão genérico.",
+      "Papel quente com textura de fibra e filete duplo de folha de rosto.",
+      "Dados em DM Mono com numerais tabulares; títulos em Newsreader.",
+      "Ação única em vermelho-couro; carimbo como linguagem de estado.",
+      "Movimento curto, uma vez, a partir de um estado já visível."
+    ],
+    "rules": [
+      { "name": "The One Red Action Rule", "body": "O vermelho de ação aparece uma vez por viewport como destaque de clique; o vermelho-couro pode aparecer na marca e no carimbo, mas nunca compete com a ação.", "section": "colors" },
+      { "name": "The Measured Data Rule", "body": "Número que pode ser conferido — data, prazo, multa, ID — vai em DM Mono com font-variant-numeric: tabular-nums. Nunca em sans com tracking decorativo.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "Divisões são filetes; sombra só entra quando o objeto realmente levanta da página.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do manter a ficha como superfície estrutural quando a informação for um registro.",
+      "Do usar datas e valores em DM Mono com numerais tabulares.",
+      "Do rotular dados de demonstração como 'demonstração' ou 'dados ilustrativos'.",
+      "Do dar ao carimbo um único gesto de interação por superfície."
+    ],
+    "donts": [
+      "Don't trocar a ficha por três cartões do mesmo tamanho com ícone, título e texto.",
+      "Don't usar kicker acima de título: o título já carrega o peso.",
+      "Don't pintar barra lateral em caixa arredondada; use contorno completo ou tintura.",
+      "Don't aplicar gradiente em texto nem sombra dura com offset zero.",
+      "Don't inventar clientes, preços, depoimentos ou métricas para preencher a página."
+    ]
+  }
+}

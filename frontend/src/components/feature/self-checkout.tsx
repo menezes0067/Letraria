@@ -109,7 +109,7 @@ export function SelfCheckoutDialog({
             <DialogHeader>
               <DialogTitle>Retirada carimbada</DialogTitle>
               <DialogDescription>
-                "O volume está com você — boa leitura.
+                "O volume está com você — boa leitura."
               </DialogDescription>
             </DialogHeader>
             <div className="rounded-lg border border-line bg-paper-deep/40 px-4 py-5">
@@ -186,10 +186,8 @@ export function SelfCheckoutDialog({
                       <>
                         {" "}
                         · multa de{" "}
-                        <strong className="text-ink">
-                          R$ {FORMAT_SETTINGS[book.format].finePerDay.toFixed(2).replace(".", ",")}/dia
-                        </strong>{" "}
-                        por atraso
+                        <strong className="text-ink">R$ 1,50/dia</strong> após 3
+                        dias de tolerância (teto de R$ 50,00)
                       </>
                     )}
                     .

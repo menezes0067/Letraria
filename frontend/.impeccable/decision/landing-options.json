@@ -1,0 +1,47 @@
+{
+  "title": "Landing da Letraria — escolha a estrutura da primeira tela",
+  "question": "Três formas de apresentar a mesma plataforma, mantendo a identidade papel/tinta/couro. Qual devo levar até o código?",
+  "options": [
+    {
+      "id": "prazos",
+      "kind": "assigned",
+      "label": "As três faixas de prazo",
+      "lineage": "ficha de empréstimo do balcão da biblioteca",
+      "thesis": "Uma única folha mostra os três prazos convivendo, e o leitor entende a regra antes de clicar.",
+      "palette": ["#faf9f5", "#211d18", "#9e2a20", "#c9a961", "#43553f"],
+      "materials": ["papel de ficha", "carimbo de borracha", "tinta de couro"],
+      "viewport": "Uma medida de empréstimo ocupa a dobra: três faixas horizontais (físico 14 dias, e-book 21, audiobook 7) com datas reais de devolução; o carimbo 'Entrar na estante' fica no canto da ficha.",
+      "risk": "Se as faixas virarem tabela, perde a encenação do balcão.",
+      "comp": ".impeccable/mocks/decision/prazos.png"
+    },
+    {
+      "id": "carteirinha",
+      "kind": "dealt",
+      "label": "A carteirinha de dois lados",
+      "lineage": "carteirinha de leitor e crachá do bibliotecário",
+      "thesis": "A mesma carteirinha tem frente para o aluno e verso para o bibliotecário — os dois públicos, um só sistema.",
+      "palette": ["#faf9f5", "#8f3a26", "#c9a961", "#211d18", "#43553f"],
+      "materials": ["cartolina", "foil de latão", "foto de identificação"],
+      "viewport": "Uma carteirinha em tamanho de página abre a tela; o verso já aparece desdobrado ao lado com o registro de empréstimos, e o nome 'Entrar na estante' vem gravado como ação na ficha.",
+      "risk": "O flipe vira efeito e esconde a proposta se não houver ação visível na primeira dobra.",
+      "comp": ".impeccable/mocks/decision/carteirinha.png"
+    },
+    {
+      "id": "ficha",
+      "kind": "dealt",
+      "label": "A ficha catalográfica viva",
+      "lineage": "ficha catalográfica de gaveta de biblioteca",
+      "thesis": "O catálogo é a própria página: título, autor, formato e prazo digitados como campos de uma ficha, com a retirada acontecendo nela.",
+      "palette": ["#fffdf8", "#211d18", "#6b6257", "#8f3a26", "#9a7a2e"],
+      "materials": ["cartão perfurado", "tinta de escrever", "etiqueta de lombada"],
+      "viewport": "Uma ficha gigante ocupa o centro da dobra com título e autor em escala de letreiro, três linhas de formato/prazo e um carimbo de retirada; a navegação corre na margem como guia de gaveta.",
+      "risk": "Pode ficar um pôster de livro se os campos não parecerem operáveis.",
+      "comp": ".impeccable/mocks/decision/ficha.png"
+    }
+  ],
+  "reroll": true,
+  "buildPath": {
+    "value": "comp",
+    "toggle": true
+  }
+}

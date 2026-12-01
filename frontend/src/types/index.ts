@@ -1,6 +1,9 @@
+import { daysBetween } from "../lib/dates";
+
 export type BookFormat = "fisico" | "ebook" | "audiobook";
 export type UserProfile = "aluno" | "bibliotecario";
 
+/** Espelha `BookResponseDto` do backend. */
 export interface Book {
   id: string;
   title: string;
@@ -8,18 +11,21 @@ export interface Book {
   year: number;
   availableQuantity: number;
   format: BookFormat;
+  durationInMinutes?: number | null;
+  coverUrl?: string | null;
   createdAt: string;
 }
 
+/** Espelha `UserResponseDto`: a senha nunca vem da API. */
 export interface User {
   id: string;
   name: string;
   email: string;
-  password: string;
   profile: UserProfile;
   createdAt: string;
 }
 
+/** Espelha `LoanResponseDto` do backend. */
 export interface Loan {
   id: string;
   bookId: string;
@@ -28,6 +34,7 @@ export interface Loan {
   expectedReturnDate: string;
   actualReturnDate: string | null;
   fine: number;
+  isOpen?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +57,13 @@ export const FORMAT_SETTINGS: Record<
   audiobook: { dueDays: 7, finePerDay: 0, hasStock: false },
 };
 
+/** Espelha `fine.settings.ts` do backend. */
+export const FINE_SETTINGS = {
+  dailyRate: 1.5,
+  graceDays: 3,
+  maxFine: 50,
+} as const;
+
 export const PROFILE_LABEL: Record<UserProfile, string> = {
   bibliotecario: "Bibliotecário",
   aluno: "Aluno",
@@ -61,15 +75,25 @@ export function isBookAvailable(book: Book): boolean {
   return true;
 }
 
+/**
+ * Prévia da multa: usa exatamente a política do backend — só físicos,
+ * 3 dias de tolerância e teto de R$ 50,00.
+ */
 export function computeFine(
   format: BookFormat,
   expectedReturnDate: string,
   actualReturnDate: string,
 ): number {
-  const expected = new Date(expectedReturnDate);
-  const actual = new Date(actualReturnDate);
-  const overdueMs = actual.getTime() - expected.getTime();
-  const overdueDays = Math.floor(overdueMs / (1000 * 60 * 60 * 24));
-  if (overdueDays <= 0) return 0;
-  return Number((overdueDays * FORMAT_SETTINGS[format].finePerDay).toFixed(2));
+  if (format !== "fisico") return 0;
+
+  const lateDays = Math.max(
+    0,
+    daysBetween(expectedReturnDate, actualReturnDate) - FINE_SETTINGS.graceDays,
+  );
+  if (lateDays === 0) return 0;
+
+  return Math.min(
+    FINE_SETTINGS.maxFine,
+    Number((lateDays * FINE_SETTINGS.dailyRate).toFixed(2)),
+  );
 }

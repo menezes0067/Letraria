@@ -1,11 +1,12 @@
-import { BookPlus, PencilLine, Search, Trash2 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { BookPlus, PencilLine, Search, Trash2, Upload } from "lucide-react";
+import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 
 import {
   BookFace,
   BookFaceBadge,
   BookFormatBadge,
 } from "../components/feature/book";
+import { EmptyState } from "../components/feature/empty-state";
 import { SelfCheckoutDialog } from "../components/feature/self-checkout";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -29,11 +30,25 @@ import {
 import { Skeleton } from "../components/ui/skeleton";
 import { formatDateBR, shortId } from "../lib/dates";
 import { useLibrary } from "../lib/library";
+import { cn } from "../lib/utils";
 import type { Book, BookFormat } from "../types";
 import { FORMAT_LABEL, isBookAvailable } from "../types";
 
 type FormatFilter = "todos" | BookFormat;
 type AvailFilter = "todos" | "disponivel" | "emprestado";
+
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+const ALLOWED_COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Só para preview: o arquivo original é enviado ao backend no campo `cover`. */
+function fileToPreview(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+    reader.readAsDataURL(file);
+  });
+}
 
 export function CatalogPage() {
   const { books, loading, currentUser, bookById, addBook, updateBook } =
@@ -78,9 +93,9 @@ export function CatalogPage() {
   return (
     <div className="grid gap-5">
       {/* faixa de busca e filtros */}
-      <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+      <div className="grid gap-3 rounded-card border border-line-strong/70 bg-parchment/70 p-3 shadow-paper sm:flex sm:flex-wrap sm:items-center">
         <div className="relative w-full sm:min-w-0 sm:flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faded" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input
             type="search"
             placeholder="Buscar por título ou autor…"
@@ -89,10 +104,10 @@ export function CatalogPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:flex">
+        <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:flex">
           <div className="w-full sm:w-40">
             <Select value={format} onValueChange={(v) => setFormat(v as FormatFilter)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por formato">
                 <SelectValue placeholder="Formato" />
               </SelectTrigger>
               <SelectContent>
@@ -105,7 +120,7 @@ export function CatalogPage() {
           </div>
           <div className="w-full sm:w-40">
             <Select value={avail} onValueChange={(v) => setAvail(v as AvailFilter)}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por disponibilidade">
                 <SelectValue placeholder="Disponibilidade" />
               </SelectTrigger>
               <SelectContent>
@@ -136,24 +151,23 @@ export function CatalogPage() {
       {loading ? (
         <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {Array.from({ length: 10 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-[3/4.4] w-full rounded-lg" />
+            <Skeleton key={i} className="aspect-[3/4] w-full rounded-card" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-line-strong bg-parchment/50 px-6 py-14 text-center">
-          <p className="font-display text-xl text-ink">Nenhum volume encontrado.</p>
-          <p className="mt-1 text-sm text-sepia">
-            Tente outra palavra, formato ou disponibilidade na estante.
-          </p>
-        </div>
+        <EmptyState
+          icon={Search}
+          title="Nenhum volume encontrado."
+          description="Tente outra palavra, formato ou disponibilidade na estante."
+        />
       ) : (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="shelf-rail grid grid-cols-2 gap-5 pb-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((book) => (
             <button
               key={book.id}
               type="button"
               onClick={() => setSelectedId(book.id)}
-              className="group cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-gold rounded-lg"
+              className="group cursor-pointer rounded-card text-left outline-none focus-visible:ring-2 focus-visible:ring-focus"
               aria-label={`Ver detalhes de ${book.title}`}
             >
               <BookFace book={book} />
@@ -162,7 +176,7 @@ export function CatalogPage() {
                   <p className="truncate font-semibold text-ink">{book.title}</p>
                   <p className="truncate text-xs text-sepia">{book.author}</p>
                 </div>
-                <Badge variant="outline" className="shrink-0">
+                <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
                   {book.year}
                 </Badge>
               </div>
@@ -195,11 +209,11 @@ export function CatalogPage() {
             key={editing?.id ?? "novo"}
             mode={editing ? "editar" : "criar"}
             initial={editing ?? undefined}
-            onDone={(input) => {
+            onDone={async (input) => {
               if (editing) {
-                void updateBook(editing.id, input);
+                await updateBook(editing.id, input);
               } else {
-                void addBook(input);
+                await addBook(input);
               }
               setFormOpen(false);
             }}
@@ -242,9 +256,9 @@ function BookDetail({
   return (
     <div className="grid gap-5">
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2 font-serif">
+        <DialogTitle className="flex items-center gap-2">
           Ficha do volume
-          <span className="font-mono text-xs font-normal text-faded">
+          <span className="font-mono text-xs font-normal text-muted">
             #{shortId(book.id)}
           </span>
         </DialogTitle>
@@ -254,38 +268,38 @@ function BookDetail({
       </DialogHeader>
 
       <div className="grid gap-6 sm:grid-cols-[168px_1fr]">
-        <BookFace book={book} className="w-40" />
+        <BookFace book={book} className="w-32 sm:w-40" />
         <dl className="grid content-start gap-4">
           <div>
-            <dt className="letterhead text-faded">Título</dt>
+            <dt className="letterhead text-muted">Título</dt>
             <dd className="mt-1 font-display text-2xl font-semibold text-ink">
               {book.title}
             </dd>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <dt className="letterhead text-faded">Autor</dt>
+              <dt className="letterhead text-muted">Autor</dt>
               <dd className="mt-1 text-ink-soft">{book.author}</dd>
             </div>
             <div>
-              <dt className="letterhead text-faded">Ano</dt>
+              <dt className="letterhead text-muted">Ano</dt>
               <dd className="mt-1 text-ink-soft">{book.year}</dd>
             </div>
           </div>
           <div>
-            <dt className="letterhead text-faded">Formato</dt>
+            <dt className="letterhead text-muted">Formato</dt>
             <dd className="mt-1.5">
               <BookFormatBadge format={book.format} />
             </dd>
           </div>
           <div>
-            <dt className="letterhead text-faded">Disponibilidade</dt>
+            <dt className="letterhead text-muted">Disponibilidade</dt>
             <dd className="mt-1.5">
               <BookFaceBadge book={book} />
             </dd>
           </div>
           <div>
-            <dt className="letterhead text-faded">Registrado em</dt>
+            <dt className="letterhead text-muted">Registrado em</dt>
             <dd className="mt-1 text-sm text-ink-soft">
               {formatDateBR(book.createdAt)}
             </dd>
@@ -294,8 +308,8 @@ function BookDetail({
       </div>
 
       {!isLibrarian && (
-        <div className="rounded-lg border border-line bg-paper-deep/40 p-4">
-          <p className="letterhead text-faded">Retirada</p>
+        <div className="rounded-card border border-line bg-paper-deep/40 p-4">
+          <p className="letterhead text-muted">Retirada</p>
           <p className="mt-1 text-sm text-sepia">
             Retire pelo seu próprio registro — o prazo de devolução é calculado
             conforme o formato do volume.
@@ -313,13 +327,18 @@ function BookDetail({
       )}
 
       {error && (
-        <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+        <p className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
           {error}
         </p>
       )}
 
-      <DialogFooter className="flex-wrap-reverse gap-3 sm:justify-between">
-        <div className={isLibrarian ? "flex items-center gap-2" : "hidden"}>
+      <DialogFooter className="gap-3 sm:justify-between">
+        <div
+          className={cn(
+            "w-full flex-col gap-2 [&>button]:w-full sm:w-auto sm:flex-row sm:items-center sm:[&>button]:w-auto",
+            isLibrarian ? "flex" : "hidden",
+          )}
+        >
           {confirming ? (
             <>
               <Button variant="ghost" onClick={() => setConfirming(false)}>
@@ -370,7 +389,7 @@ function BookFormDialog({
 }: {
   mode: "criar" | "editar";
   initial?: Book;
-  onDone: (input: import("../services/api").BookInput) => void;
+  onDone: (input: import("../services/api").BookInput) => Promise<void>;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [author, setAuthor] = useState(initial?.author ?? "");
@@ -379,18 +398,66 @@ function BookFormDialog({
   const [quantity, setQuantity] = useState(
     initial ? initial.availableQuantity.toString() : "1",
   );
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState(initial?.coverUrl ?? undefined);
+  const [removeCover, setRemoveCover] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [coverLoading, setCoverLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const isPhysical = format === "fisico";
 
-  function submit(e: FormEvent) {
+  async function onCoverFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setCoverError(null);
+    if (!ALLOWED_COVER_TYPES.includes(file.type)) {
+      setCoverError("Use uma imagem JPEG, PNG ou WebP.");
+      return;
+    }
+    if (file.size > MAX_COVER_BYTES) {
+      setCoverError("A imagem deve ter no máximo 5 MB.");
+      return;
+    }
+
+    setCoverLoading(true);
+    try {
+      setPreviewUrl(await fileToPreview(file));
+      setCoverFile(file);
+      setRemoveCover(false);
+    } catch (err) {
+      setCoverError(
+        err instanceof Error ? err.message : "Não foi possível processar a imagem.",
+      );
+    } finally {
+      setCoverLoading(false);
+    }
+  }
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    onDone({
-      title: title.trim(),
-      author: author.trim(),
-      year: Number(year) || new Date().getFullYear(),
-      format,
-      availableQuantity: isPhysical ? Math.max(0, Number(quantity) || 0) : 1,
-    });
+    setFormError(null);
+    setSaving(true);
+    try {
+      await onDone({
+        title: title.trim(),
+        author: author.trim(),
+        year: Number(year) || new Date().getFullYear(),
+        format,
+        availableQuantity: isPhysical ? Math.max(0, Number(quantity) || 0) : 1,
+        coverFile: coverFile ?? undefined,
+        removeCover,
+      });
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Não foi possível salvar o livro.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -425,7 +492,63 @@ function BookFormDialog({
             onChange={(e) => setAuthor(e.target.value)}
           />
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+
+        <div className="grid gap-2">
+          <Label>Capa do livro</Label>
+          <div className="flex items-start gap-4">
+            <BookFace
+              book={{
+                id: "preview",
+                title: title.trim() || "Título do livro",
+                author: author.trim() || "Autor",
+                year: Number(year) || new Date().getFullYear(),
+                format,
+                availableQuantity: Math.max(1, Number(quantity) || 1),
+                coverUrl: previewUrl,
+                createdAt: "",
+              }}
+              className="w-20 shrink-0 sm:w-24"
+            />
+            <div className="grid min-w-0 flex-1 content-start gap-2">
+              <label className="inline-flex h-11 w-fit cursor-pointer items-center gap-2 rounded-control border border-field bg-parchment px-3.5 text-sm font-semibold text-ink-soft transition-colors hover:border-field-strong hover:bg-bone focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/30 sm:h-10">
+                <Upload className="size-4" />
+                {coverLoading ? "Lendo imagem…" : "Enviar imagem"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={coverLoading}
+                  onChange={onCoverFile}
+                />
+              </label>
+              <p className="text-xs text-muted">
+                JPEG, PNG ou WebP até 5 MB. Sem imagem, a estante usa uma capa gerada.
+              </p>
+              {previewUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-fit justify-start text-danger hover:bg-danger-soft hover:text-danger"
+                  onClick={() => {
+                    setCoverFile(null);
+                    setPreviewUrl(undefined);
+                    setRemoveCover(true);
+                    setCoverError(null);
+                  }}
+                >
+                  <Trash2 />
+                  Remover capa
+                </Button>
+              )}
+              {coverError && (
+                <p className="text-xs font-medium text-danger">{coverError}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="grid gap-2">
             <Label htmlFor="bk-year">Ano</Label>
             <Input
@@ -439,9 +562,9 @@ function BookFormDialog({
             />
           </div>
           <div className="grid gap-2">
-            <Label>Formato</Label>
+            <Label htmlFor="bk-format">Formato</Label>
             <Select value={format} onValueChange={(v) => setFormat(v as BookFormat)}>
-              <SelectTrigger>
+              <SelectTrigger id="bk-format">
                 <SelectValue placeholder="Formato" />
               </SelectTrigger>
               <SelectContent>
@@ -466,15 +589,28 @@ function BookFormDialog({
           ) : (
             <div className="grid gap-2">
               <Label>Estoque</Label>
-              <Input disabled value="Digital · sempre" />
+              <Input disabled value={`${FORMAT_LABEL[format]} · sempre`} />
             </div>
           )}
         </div>
       </div>
 
+      {formError && (
+        <p
+          role="alert"
+          className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+        >
+          {formError}
+        </p>
+      )}
+
       <DialogFooter>
-        <Button type="submit">
-          {mode === "criar" ? "Registrar na estante" : "Salvar alterações"}
+        <Button type="submit" disabled={saving}>
+          {saving
+            ? "Salvando…"
+            : mode === "criar"
+              ? "Registrar na estante"
+              : "Salvar alterações"}
         </Button>
       </DialogFooter>
     </form>

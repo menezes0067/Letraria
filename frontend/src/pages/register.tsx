@@ -1,7 +1,8 @@
-import { KeyRound, Landmark, Mail, UserRound } from "lucide-react";
+import { KeyRound, Mail, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
+// (brand shown by AuthShell)
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -38,7 +39,7 @@ export function Register() {
     setPending(true);
     try {
       await addUser({ name: name.trim(), email: email.trim(), password, profile });
-      navigate("/", { replace: true, state: { registered: true } });
+      navigate("/entrar", { replace: true, state: { registered: true } });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Não foi possível emitir a carteirinha.",
@@ -49,31 +50,21 @@ export function Register() {
 
   return (
     <AuthShell>
-      <div className="flex flex-col items-center text-center">
-        <span className="flex size-14 items-center justify-center rounded-full border border-gold-soft/70 bg-gold/10">
-          <Landmark className="size-7 text-gold" />
-        </span>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-[0.18em] text-ink">
-          LETRARIA
+      <div className="text-center">
+        <p className="letterhead text-leather">Carteirinha da plataforma</p>
+        <h1 className="display-heading mt-3 font-display text-[2rem] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[2.35rem]">
+          Criar sua carteirinha
         </h1>
-        <p className="mt-3 font-serif text-sm italic leading-relaxed text-sepia">
-          "Um livro é um jardim que se carrega no bolso."
-        </p>
-        <p className="mt-1 text-xs text-faded">— provérbio árabe</p>
-
-        <div className="my-6 h-px w-24 bg-line-strong" />
-
-        <p className="letterhead text-faded">Abrir carteirinha</p>
-        <p className="mt-1.5 max-w-xs text-sm text-sepia">
-          Crie seu registro na estante — aluno ou bibliotecário — e comece a
-          circular livros.
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-sepia">
+          Crie seu acesso à Letraria para consultar o catálogo, fazer empréstimos
+          e acompanhar seus prazos.
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="mt-7 grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="r-name">
-            <UserRound className="size-4 text-faded" /> Nome completo
+            <UserRound className="size-4 text-muted" /> Nome completo
           </Label>
           <Input
             id="r-name"
@@ -86,7 +77,7 @@ export function Register() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="r-email">
-            <Mail className="size-4 text-faded" /> E-mail
+            <Mail className="size-4 text-muted" /> E-mail
           </Label>
           <Input
             id="r-email"
@@ -101,7 +92,7 @@ export function Register() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
             <Label htmlFor="r-password">
-              <KeyRound className="size-4 text-faded" /> Senha
+              <KeyRound className="size-4 text-muted" /> Senha
             </Label>
             <Input
               id="r-password"
@@ -116,7 +107,7 @@ export function Register() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="r-confirm">
-              <KeyRound className="size-4 text-faded" /> Confirmar senha
+              <KeyRound className="size-4 text-muted" /> Confirmar senha
             </Label>
             <Input
               id="r-confirm"
@@ -131,11 +122,11 @@ export function Register() {
           </div>
         </div>
         <div className="grid gap-2">
-          <Label>
-            <UserRound className="size-4 text-faded" /> Perfil
+          <Label htmlFor="r-profile">
+            <UserRound className="size-4 text-muted" /> Perfil
           </Label>
           <Select value={profile} onValueChange={(v) => setProfile(v as UserProfile)}>
-            <SelectTrigger>
+            <SelectTrigger id="r-profile">
               <SelectValue placeholder="Perfil" />
             </SelectTrigger>
             <SelectContent>
@@ -143,7 +134,7 @@ export function Register() {
               <SelectItem value="bibliotecario">{PROFILE_LABEL.bibliotecario}</SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-xs text-faded">
+          <p className="text-xs text-muted">
             {profile === "aluno"
               ? "Aluno consulta o catálogo e acompanha o próprio histórico."
               : "Bibliotecário gerencia livros, leitores e empréstimos."}
@@ -151,7 +142,10 @@ export function Register() {
         </div>
 
         {error && (
-          <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+          <p
+            role="alert"
+            className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+          >
             {error}
           </p>
         )}
@@ -164,8 +158,8 @@ export function Register() {
       <p className="mt-6 text-center text-sm text-sepia">
         Já tem carteirinha?{" "}
         <Link
-          to="/"
-          className="font-semibold text-binding transition-colors hover:text-leather"
+          to="/entrar"
+          className="inline-flex min-h-11 items-center font-semibold text-binding transition-colors hover:text-leather focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           Entrar na estante
         </Link>

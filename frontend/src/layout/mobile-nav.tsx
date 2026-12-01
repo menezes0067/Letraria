@@ -1,5 +1,5 @@
-import { NavLink } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
+import { NavLink } from "react-router-dom";
 
 import { cn } from "../lib/utils";
 
@@ -13,7 +13,7 @@ export function MobileNav({ items }: { items: MobileNavItem[] }) {
   return (
     <nav
       aria-label="Navegação principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-[#21140c]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-parchment/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <div className="mx-auto flex max-w-md items-stretch">
         {items.map((item) => (
@@ -22,21 +22,22 @@ export function MobileNav({ items }: { items: MobileNavItem[] }) {
             to={item.to}
             className={({ isActive }) =>
               cn(
-                "relative flex flex-1 flex-col items-center gap-1 px-2 py-2.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] transition-colors",
-                "hover:text-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold",
-                isActive
-                  ? "text-gold-soft"
-                  : "text-parchment/55",
+                "relative flex min-h-14 flex-1 flex-col items-center gap-1 px-1 py-2 text-center text-[0.6rem] font-bold uppercase leading-tight tracking-[0.06em] transition-colors sm:px-2 sm:text-[0.65rem] sm:tracking-[0.14em]",
+                "hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
+                isActive ? "text-leather" : "text-sepia",
               )
             }
           >
             {({ isActive }) => (
               <>
                 {isActive && (
-                  <span className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-gold-soft" />
+                  <span
+                    aria-hidden
+                    className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-gold"
+                  />
                 )}
-                <item.icon className="size-4.5" />
-                <span>{item.short}</span>
+                <item.icon className="size-5" />
+                <span className="break-words">{item.short}</span>
               </>
             )}
           </NavLink>

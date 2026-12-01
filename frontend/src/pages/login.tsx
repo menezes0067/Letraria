@@ -1,7 +1,8 @@
-import { KeyRound, Landmark, Mail, ShieldCheck } from "lucide-react";
+import { KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+// (brand shown by AuthShell)
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -35,31 +36,21 @@ export function Login() {
 
   return (
     <AuthShell>
-      <div className="flex flex-col items-center text-center">
-        <span className="flex size-14 items-center justify-center rounded-full border border-gold-soft/70 bg-gold/10">
-          <Landmark className="size-7 text-gold" />
-        </span>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-[0.18em] text-ink">
-          LETRARIA
+      <div className="text-center">
+        <p className="letterhead text-leather">Acesso à plataforma</p>
+        <h1 className="display-heading mt-3 font-display text-[2rem] leading-tight font-semibold tracking-[-0.03em] text-ink sm:text-[2.35rem]">
+          Entrar na estante
         </h1>
-        <p className="mt-3 font-serif text-sm italic leading-relaxed text-sepia">
-          "Um livro é um jardim que se carrega no bolso."
-        </p>
-        <p className="mt-1 text-xs text-faded">— provérbio árabe</p>
-
-        <div className="my-6 h-px w-24 bg-line-strong" />
-
-        <p className="letterhead text-faded">Entrar na estante</p>
-        <p className="mt-1.5 max-w-xs text-sm text-sepia">
-          Acesse seu registro de leitor ou de bibliotecário para solicitar e
-          acompanhar empréstimos.
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-sepia">
+          Entre com a carteirinha criada no cadastro para consultar o catálogo,
+          registrar empréstimos e acompanhar seus prazos.
         </p>
       </div>
 
       {registered && (
         <p
           role="status"
-          className="mt-6 flex items-start gap-2 rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-sm font-medium text-success"
+          className="mt-6 flex items-start gap-2 rounded-card border border-success/30 bg-success-soft px-3 py-2 text-sm font-medium text-success"
         >
           <ShieldCheck className="mt-0.5 size-4 shrink-0" />
           Carteirinha emitida! Entre com a senha criada para começar.
@@ -69,7 +60,7 @@ export function Login() {
       <form onSubmit={onSubmit} className="mt-7 grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="email">
-            <Mail className="size-4 text-faded" /> E-mail
+            <Mail className="size-4 text-muted" /> E-mail
           </Label>
           <Input
             id="email"
@@ -83,7 +74,7 @@ export function Login() {
         </div>
         <div className="grid gap-2">
           <Label htmlFor="password">
-            <KeyRound className="size-4 text-faded" /> Senha
+            <KeyRound className="size-4 text-muted" /> Senha
           </Label>
           <Input
             id="password"
@@ -97,7 +88,10 @@ export function Login() {
         </div>
 
         {error && (
-          <p className="rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+          <p
+            role="alert"
+            className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+          >
             {error}
           </p>
         )}
@@ -111,7 +105,7 @@ export function Login() {
         Ainda não tem carteirinha?{" "}
         <Link
           to="/cadastro"
-          className="font-semibold text-binding transition-colors hover:text-leather"
+          className="inline-flex min-h-11 items-center font-semibold text-binding transition-colors hover:text-leather focus-visible:rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         >
           Criar conta
         </Link>

@@ -15,12 +15,13 @@ import type {
   NewLoanInput,
   NewUserInput,
 } from "../services/api";
-import type { Book, User, Loan } from "../types";
+import type { Book, Loan, User } from "../types";
 import { isOverdue } from "./dates";
 
 interface LibraryContextValue {
   currentUser: User | null;
   loading: boolean;
+  loadError: string | null;
 
   books: Book[];
   users: User[];
@@ -67,45 +68,68 @@ function clearSession() {
   sessionStorage.removeItem(SESSION_KEY);
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error
+    ? error.message
+    : "Não foi possível concluir a operação.";
+}
+
 const LibraryContext = createContext<LibraryContextValue | null>(null);
 
 export function LibraryProvider({ children }: { children: ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User | null>(loadSession);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [books, setBooks] = useState<Book[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
 
+  const loadAll = useCallback(async () => {
+    await api.ensureSeedData();
+    const [b, u, l, a] = await Promise.all([
+      api.fetchBooks(),
+      api.fetchUsers(),
+      api.fetchLoans(),
+      api.fetchActivity(),
+    ]);
+    return { b, u, l, a };
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    const data = await loadAll();
+    setBooks(data.b);
+    setUsers(data.u);
+    setLoans(data.l);
+    setActivity(data.a);
+  }, [loadAll]);
+
   useEffect(() => {
     let mounted = true;
     void (async () => {
-      const [b, u, l, a] = await Promise.all([
-        api.fetchBooks(),
-        api.fetchUsers(),
-        api.fetchLoans(),
-        api.fetchActivity(),
-      ]);
-      if (!mounted) return;
-      setBooks(b);
-      setUsers(u);
-      setLoans(l);
-      setActivity(a);
-      const stored = loadSession();
-      if (stored && !u.some((usr) => usr.id === stored.id)) {
-        clearSession();
-        setCurrentUser(null);
+      try {
+        const data = await loadAll();
+        if (!mounted) return;
+        setBooks(data.b);
+        setUsers(data.u);
+        setLoans(data.l);
+        setActivity(data.a);
+
+        const stored = loadSession();
+        if (stored && !data.u.some((usr) => usr.id === stored.id)) {
+          clearSession();
+          setCurrentUser(null);
+        }
+      } catch (error) {
+        if (mounted) setLoadError(errorMessage(error));
+      } finally {
+        if (mounted) setLoading(false);
       }
-      setLoading(false);
     })();
     return () => {
       mounted = false;
     };
-  }, []);
-
-  const refreshActivity = useCallback(async () => {
-    setActivity(await api.fetchActivity());
-  }, []);
+  }, [loadAll]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const user = await api.signIn(email, password);
@@ -120,88 +144,62 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   const addBook = useCallback(
     async (input: BookInput) => {
-      const created = await api.createBook(input);
-      setBooks((prev) => [created, ...prev]);
-      await refreshActivity();
+      await api.createBook(input, currentUser?.id ?? null);
+      await refreshAll();
     },
-    [refreshActivity],
+    [currentUser, refreshAll],
   );
 
   const updateBook = useCallback(
     async (id: string, input: BookInput) => {
-      const updated = await api.updateBook(id, input);
-      setBooks((prev) => prev.map((b) => (b.id === id ? updated : b)));
-      await refreshActivity();
+      await api.updateBook(id, input, currentUser?.id ?? null);
+      await refreshAll();
     },
-    [refreshActivity],
+    [currentUser, refreshAll],
   );
 
   const removeBook = useCallback(
     async (id: string) => {
-      await api.removeBook(id);
-      setBooks((prev) => prev.filter((b) => b.id !== id));
-      await refreshActivity();
+      await api.removeBook(id, currentUser?.id ?? null);
+      await refreshAll();
     },
-    [refreshActivity],
+    [currentUser, refreshAll],
   );
 
   const addUser = useCallback(
     async (input: NewUserInput) => {
-      const created = await api.createUser(input);
-      setUsers((prev) => [...prev, created]);
-      await refreshActivity();
+      await api.createUser(input);
+      await refreshAll();
     },
-    [refreshActivity],
+    [refreshAll],
   );
 
   const addLoan = useCallback(
     async (input: NewLoanInput) => {
-      const created = await api.createLoan(input);
-      setLoans((prev) => [created, ...prev]);
-      setBooks((prev) =>
-        prev.map((b) =>
-          b.id === input.bookId && b.format === "fisico" && b.availableQuantity > 0
-            ? { ...b, availableQuantity: b.availableQuantity - 1 }
-            : b,
-        ),
-      );
-      await refreshActivity();
+      await api.createLoan(input, currentUser?.id ?? null);
+      await refreshAll();
     },
-    [refreshActivity],
-  );
-
-  const returnLoan = useCallback(
-    async (loanId: string, actualDate: string) => {
-      const updated = await api.returnLoan(loanId, actualDate);
-      setLoans((prev) => prev.map((l) => (l.id === loanId ? updated : l)));
-      setBooks((prev) =>
-        prev.map((b) =>
-          b.id === updated.bookId && b.format === "fisico"
-            ? { ...b, availableQuantity: b.availableQuantity + 1 }
-            : b,
-        ),
-      );
-      await refreshActivity();
-    },
-    [refreshActivity],
+    [currentUser, refreshAll],
   );
 
   const borrowSelf = useCallback(
     async (bookId: string) => {
-      if (!currentUser) throw new Error("Entre com sua carteirinha para retirar um volume.");
+      if (!currentUser) {
+        throw new Error("Entre com sua carteirinha para retirar um volume.");
+      }
       const created = await api.borrowSelf(currentUser.id, bookId);
-      setLoans((prev) => [created, ...prev]);
-      setBooks((prev) =>
-        prev.map((b) =>
-          b.id === created.bookId && b.format === "fisico" && b.availableQuantity > 0
-            ? { ...b, availableQuantity: b.availableQuantity - 1 }
-            : b,
-        ),
-      );
-      await refreshActivity();
+      await refreshAll();
       return created;
     },
-    [currentUser, refreshActivity],
+    [currentUser, refreshAll],
+  );
+
+  const returnLoan = useCallback(
+    async (loanId: string, actualDate: string) => {
+      await api.returnLoan(loanId, actualDate, currentUser?.id ?? null);
+      await refreshAll();
+    },
+    [currentUser, refreshAll],
   );
 
   const bookById = useCallback(
@@ -225,6 +223,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const value: LibraryContextValue = {
     currentUser,
     loading,
+    loadError,
     books,
     users,
     loans,

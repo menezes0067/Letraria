@@ -25,10 +25,11 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-line-strong bg-parchment px-3.5 py-2 text-sm text-ink shadow-inset-paper transition-colors",
-        "placeholder:text-faded",
-        "focus-visible:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40",
-        "disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-faded cursor-pointer",
+        "flex h-11 min-w-0 w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-control border border-field bg-parchment px-3.5 py-2 text-base text-ink shadow-[inset_0_1px_2px_rgb(33_29_24/0.03)] transition-colors hover:border-field-strong sm:h-10 sm:text-sm",
+        "[&_[data-slot=select-value]]:truncate",
+        "placeholder:text-muted",
+        "focus-visible:border-focus focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/30",
+        "disabled:cursor-not-allowed disabled:opacity-60 data-[placeholder]:text-muted aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger/20",
         "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
@@ -54,7 +55,7 @@ function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          "relative z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-line-strong bg-parchment text-ink shadow-lift",
+          "relative z-50 max-h-[min(18rem,var(--radix-select-content-available-height,18rem))] min-w-[8rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-line-strong bg-parchment text-ink shadow-lift",
           "animate-in fade-in-0 zoom-in-95 duration-150",
           position === "popper" && "data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1",
           className,
@@ -84,7 +85,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-md py-2 pl-3 pr-8 text-sm outline-none",
+        "relative flex w-full min-w-0 cursor-pointer select-none items-center gap-2 rounded-tag py-2.5 pl-3 pr-8 text-base outline-none sm:py-2 sm:text-sm",
         "data-[highlighted]:bg-paper-deep data-[highlighted]:text-ink",
         className,
       )}
@@ -95,7 +96,7 @@ function SelectItem({
           <Check className="size-4 text-leather" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
 }

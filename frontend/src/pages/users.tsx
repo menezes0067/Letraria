@@ -1,6 +1,7 @@
 import { LibraryBig, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { EmptyState } from "../components/feature/empty-state";
 import { Avatar, AvatarFallback } from "../components/ui/avatar";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -58,8 +59,8 @@ export function UsersPage() {
             </DialogTrigger>
             <DialogContent>
               <NewUserForm
-                onDone={(input) => {
-                  void addUser(input);
+                onDone={async (input) => {
+                  await addUser(input);
                   setAddOpen(false);
                 }}
               />
@@ -71,17 +72,26 @@ export function UsersPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-xl bg-paper-deep" />
+            <div
+              key={i}
+              className="h-40 animate-pulse rounded-card border border-line-strong/50 bg-paper-deep"
+            />
           ))}
         </div>
       ) : users.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-line-strong bg-parchment/50 px-6 py-14 text-center">
-          <LibraryBig className="mx-auto size-8 text-faded" />
-          <p className="mt-3 font-display text-xl text-ink">Nenhum leitor ainda.</p>
-          <p className="mt-1 text-sm text-sepia">
-            Cadastre a primeira carteirinha da estante.
-          </p>
-        </div>
+        <EmptyState
+          icon={LibraryBig}
+          title="Nenhum leitor ainda."
+          description="Cadastre a primeira carteirinha da estante."
+          action={
+            isLibrarian && (
+              <Button className="w-full sm:w-auto" onClick={() => setAddOpen(true)}>
+                <UserPlus />
+                Cadastrar leitor
+              </Button>
+            )
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {users.map((user, idx) => (
@@ -115,10 +125,10 @@ function MembershipCard({
     .toUpperCase();
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-line-strong bg-parchment p-5 shadow-paper transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift">
+    <div className="group relative overflow-hidden rounded-card border border-line-strong/70 bg-parchment p-5 shadow-paper transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-leather via-gold-soft to-binding" />
       <div className="flex items-center gap-4">
-        <Avatar className="size-12 border-line-strong" >
+        <Avatar className="size-12 border-line-strong">
           <AvatarFallback className={tone}>{initials}</AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
@@ -137,11 +147,13 @@ function MembershipCard({
           {user.profile === "bibliotecario" ? "✦ " : ""}
           {PROFILE_LABEL[user.profile]}
         </Badge>
-        <span className="font-mono text-xs text-faded">nº {user.id.toUpperCase()}</span>
+        <span className="truncate font-mono text-xs text-muted" title={user.id}>
+          nº {user.id.toUpperCase()}
+        </span>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 rounded-lg border border-line bg-paper-deep/50 px-3 py-2">
-        <span className="text-xs text-faded">Fichas em aberto:</span>
+      <div className="mt-4 flex items-center justify-between gap-2 rounded-card border border-line-strong/70 bg-paper-deep/50 px-3 py-2">
+        <span className="text-xs font-semibold text-muted">Fichas em aberto</span>
         <span className="font-display text-lg font-semibold leading-none text-ink">
           {openLoans}
         </span>
@@ -153,16 +165,31 @@ function MembershipCard({
 function NewUserForm({
   onDone,
 }: {
-  onDone: (input: { name: string; email: string; password: string; profile: UserProfile }) => void;
+  onDone: (input: {
+    name: string;
+    email: string;
+    password: string;
+    profile: UserProfile;
+  }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [profile, setProfile] = useState<UserProfile>("aluno");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    onDone({ name: name.trim(), email: email.trim(), password, profile });
+    setError(null);
+    setSaving(true);
+    try {
+      await onDone({ name: name.trim(), email: email.trim(), password, profile });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível cadastrar o leitor.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -208,9 +235,9 @@ function NewUserForm({
           />
         </div>
         <div className="grid gap-2">
-          <Label>Perfil</Label>
+          <Label htmlFor="u-profile">Perfil</Label>
           <Select value={profile} onValueChange={(v) => setProfile(v as UserProfile)}>
-            <SelectTrigger>
+            <SelectTrigger id="u-profile">
               <SelectValue placeholder="Perfil" />
             </SelectTrigger>
             <SelectContent>
@@ -221,8 +248,19 @@ function NewUserForm({
         </div>
       </div>
 
+      {error && (
+        <p
+          role="alert"
+          className="rounded-card border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger"
+        >
+          {error}
+        </p>
+      )}
+
       <DialogFooter>
-        <Button type="submit">Emitir carteirinha</Button>
+        <Button type="submit" disabled={saving}>
+          {saving ? "Emitindo…" : "Emitir carteirinha"}
+        </Button>
       </DialogFooter>
     </form>
   );
