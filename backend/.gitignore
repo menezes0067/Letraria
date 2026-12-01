@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# uploaded files (book covers)
+/storage
+
 # TypeScript build cache
 *.tsbuildinfo
 

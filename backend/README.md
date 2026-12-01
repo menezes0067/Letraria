@@ -57,6 +57,28 @@ $ pnpm run test:e2e
 $ pnpm run test:cov
 ```
 
+## Banco de dados e migrations
+
+O schema é versionado por migrations e `synchronize` fica desligado. Os comandos compilam o projeto antes de usar o datasource `dist/infra/db/data.source.js`:
+
+```bash
+# aplica as migrations pendentes
+$ pnpm migration:run
+
+# mostra o que já foi aplicado
+$ pnpm migration:show
+
+# gera uma migration a partir do diff entre as entidades e o banco
+$ pnpm migration:generate
+
+# desfaz a última migration
+$ pnpm migration:revert
+```
+
+As migrations ficam em `src/infra/db/migrations/` e são compiladas para `dist/infra/db/migrations/`. Para dar outro nome à migration gerada, troque `Inicial` no script `migration:generate` do `package.json`. Gere sempre com o banco na última migration aplicada, para o diff conter apenas a sua mudança.
+
+O banco de desenvolvimento existente foi marcado como já estando na migration inicial (baseline), porque o schema já tinha sido criado. Em um banco novo, basta `pnpm migration:run`; a extensão `uuid-ossp` é criada automaticamente.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

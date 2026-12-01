@@ -1,38 +1,48 @@
-import { Column, CreateDateColumn, Entity, OneToMany, PrimaryGeneratedColumn } from "typeorm";
-import { Loan } from "../loan/loan.entity.js";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  Relation,
+} from 'typeorm';
+import { Loan } from '../loan/loan.entity.js';
 
-enum BookFormat {
-    FISIC = 'fisico',
-    EBOOK = 'ebook',
-    AUDIOBOOK = 'audiobook'
+export enum BookFormat {
+  FISIC = 'fisico',
+  EBOOK = 'ebook',
+  AUDIOBOOK = 'audiobook',
 }
 
 @Entity('book')
 export class Book {
-    @PrimaryGeneratedColumn('uuid')
-    id: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @Column()
-    title: string;
+  @Column()
+  title: string;
 
-    @Column()
-    author: string;
+  @Column()
+  author: string;
 
-    @Column('int')
-    year: number;
+  @Column('int')
+  year: number;
 
-    @Column({ type: 'simple-enum', enum: BookFormat })
-    format: BookFormat;
+  @Column({ type: 'simple-enum', enum: BookFormat })
+  format: BookFormat;
 
-    @Column('int', { default: 1 })
-    availableQuantity: number;
+  @Column('int', { default: 1 })
+  availableQuantity: number;
 
-    @Column('int', { nullable: true })
-    durationInMinutes: number | null; 
+  @Column('int', { nullable: true })
+  durationInMinutes: number | null;
 
-    @CreateDateColumn()
-    createdAt: Date;
+  @Column('varchar', { nullable: true })
+  coverKey: string | null;
 
-    @OneToMany(() => Loan, (loan) => loan.book)
-    loans: Loan[];
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @OneToMany(() => Loan, (loan) => loan.book)
+  loans: Relation<Loan>[];
 }

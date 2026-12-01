@@ -1,4 +1,4 @@
-import { UserProfile } from "../user.entity.js";
+import { UserProfile } from '../user.entity.js';
 
 interface UserResponseData {
   id: string;
@@ -10,9 +10,13 @@ interface UserResponseData {
 
 export class UserResponseDto {
   readonly id: string;
+
   readonly name: string;
+
   readonly email: string;
+
   readonly profile: UserProfile;
+
   readonly createdAt: Date;
 
   constructor(data: UserResponseData) {

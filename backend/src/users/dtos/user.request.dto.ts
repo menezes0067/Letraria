@@ -1,25 +1,29 @@
 import {
-    IsEmail,
-    IsEnum,
-    IsNotEmpty,
-    IsString,
-    MinLength,
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  MinLength,
 } from 'class-validator';
 
 import { UserProfile } from '../user.entity.js';
 
 export class UserRequestDto {
-    @IsString()
-    @IsNotEmpty()
-    name: string;
+  /** Nome completo. */
+  @IsString()
+  @IsNotEmpty()
+  name: string;
 
-    @IsEmail()
-    email: string;
+  /** E-mail único do usuário. */
+  @IsEmail()
+  email: string;
 
-    @IsString()
-    @MinLength(6)
-    password: string;
+  /** Senha em texto puro; o servidor guarda apenas o hash. */
+  @IsString()
+  @MinLength(6)
+  password: string;
 
-    @IsEnum(UserProfile)
-    profile: UserProfile;
+  /** Perfil de acesso. */
+  @IsEnum(UserProfile)
+  profile: UserProfile;
 }
